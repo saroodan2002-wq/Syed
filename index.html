@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Client Progress Collective</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+
+body{
+  font-family: Arial, sans-serif;
+}
+
+.card:hover .zoom-img{
+  transform: scale(1.05);
+}
+
+.zoom-img{
+  transition: transform .4s ease;
+}
+
+</style>
+
+</head>
+
+<body class="bg-gray-100 min-h-screen p-6">
+
+<h1 class="text-3xl font-bold text-center mb-8">
+🏋️ Client Progress Collective
+</h1>
+
+<!-- FORM -->
+
+<div class="max-w-4xl mx-auto bg-white p-6 rounded-2xl shadow-xl mb-10">
+
+  <div class="grid md:grid-cols-2 gap-4">
+
+    <input id="name"
+    placeholder="Client Name"
+    class="border p-3 rounded-xl">
+
+    <input id="age"
+    type="number"
+    placeholder="Age"
+    class="border p-3 rounded-xl">
+
+    <input id="weight"
+    type="number"
+    placeholder="Weight (kg)"
+    class="border p-3 rounded-xl">
+
+    <input id="height"
+    type="number"
+    placeholder="Height (cm)"
+    class="border p-3 rounded-xl">
+
+    <input id="health"
+    placeholder="Health Issue"
+    class="border p-3 rounded-xl">
+
+    <input id="goal"
+    placeholder="Goal"
+    class="border p-3 rounded-xl">
+
+    <div class="md:col-span-2">
+
+      <label class="font-semibold block mb-2">
+        Add Photos
+      </label>
+
+      <input
+      id="photos"
+      type="file"
+      multiple
+      accept="image/*"
+      class="border p-3 rounded-xl w-full">
+
+    </div>
+
+  </div>
+
+  <button
+  onclick="addClient()"
+  class="mt-5 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl">
+
+  Add Client
+
+  </button>
+
+</div>
+
+<!-- CLIENT LIST -->
+
+<div id="clientList"
+class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+<script>
+
+let clients = JSON.parse(localStorage.getItem("clients")) || [];
+
+function saveData(){
+  localStorage.setItem("clients", JSON.stringify(clients));
+}
+
+function renderClients(){
+
+  const box = document.getElementById("clientList");
+
+  box.innerHTML = "";
+
+  if(clients.length === 0){
+
+    box.innerHTML = `
+    <p class="text-center text-gray-500 col-span-full">
+      No clients added yet
+    </p>
+    `;
+
+    return;
+  }
+
+  clients.forEach((c,index)=>{
+
+    let imagesHTML = `
+    <div class="grid grid-cols-2 gap-2 p-3 bg-gray-50">
+      ${c.photos.map(img => `
+        <div class="overflow-hidden rounded-xl shadow bg-white">
+
+          <img
+          src="${img}"
+          class="h-40 w-full object-contain bg-gray-100 zoom-img rounded-xl">
+
+        </div>
+      `).join("")}
+    </div>
+    `;
+
+    box.innerHTML += `
+
+    <div class="card bg-white rounded-2xl shadow-lg overflow-hidden relative">
+
+      ${imagesHTML}
+
+      <div class="p-5 space-y-2">
+
+        <h2 class="text-2xl font-bold">
+          ${c.name}
+        </h2>
+
+        <p><b>Age:</b> ${c.age}</p>
+
+        <p><b>Weight:</b> ${c.weight} kg</p>
+
+        <p><b>Height:</b> ${c.height} cm</p>
+
+        <p><b>Health:</b> ${c.health}</p>
+
+        <p class="text-blue-600 font-bold">
+          Goal: ${c.goal}
+        </p>
+
+      </div>
+
+      <!-- BUTTONS -->
+
+      <div class="absolute top-3 right-3 flex gap-2">
+
+        <button
+        onclick="document.getElementById('extraPhoto${index}').click()"
+
+        class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-lg text-sm">
+
+        Add
+
+        </button>
+
+        <input
+        id="extraPhoto${index}"
+        type="file"
+        multiple
+        accept="image/*"
+        hidden
+        onchange="addMorePhotos(event, ${index})">
+
+        <button
+        onclick="deleteClient(${index})"
+
+        class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg text-sm">
+
+        Delete
+
+        </button>
+
+      </div>
+
+    </div>
+
+    `;
+  });
+}
+
+function addClient(){
+
+  const name = document.getElementById("name").value.trim();
+
+  const age = document.getElementById("age").value.trim();
+
+  const weight = document.getElementById("weight").value.trim();
+
+  const height = document.getElementById("height").value.trim();
+
+  const health = document.getElementById("health").value.trim();
+
+  const goal = document.getElementById("goal").value.trim();
+
+  const files = document.getElementById("photos").files;
+
+  if(
+    name === "" ||
+    age === "" ||
+    weight === "" ||
+    height === "" ||
+    health === "" ||
+    goal === ""
+  ){
+    alert("Please fill all fields");
+    return;
+  }
+
+  if(files.length === 0){
+    alert("Please upload photos");
+    return;
+  }
+
+  let photos = [];
+
+  let loaded = 0;
+
+  Array.from(files).forEach(file=>{
+
+    const reader = new FileReader();
+
+    reader.onload = e=>{
+
+      photos.push(e.target.result);
+
+      loaded++;
+
+      if(loaded === files.length){
+
+        clients.push({
+          name,
+          age,
+          weight,
+          height,
+          health,
+          goal,
+          photos
+        });
+
+        saveData();
+
+        renderClients();
+
+        document.querySelectorAll("input")
+        .forEach(i => i.value = "");
+
+      }
+
+    };
+
+    reader.readAsDataURL(file);
+
+  });
+
+}
+
+function addMorePhotos(event,index){
+
+  const files = event.target.files;
+
+  if(files.length === 0) return;
+
+  let loaded = 0;
+
+  Array.from(files).forEach(file=>{
+
+    const reader = new FileReader();
+
+    reader.onload = e=>{
+
+      clients[index].photos.push(e.target.result);
+
+      loaded++;
+
+      if(loaded === files.length){
+
+        saveData();
+
+        renderClients();
+
+      }
+
+    };
+
+    reader.readAsDataURL(file);
+
+  });
+
+}
+
+function deleteClient(index){
+
+  if(confirm("Delete this client?")){
+
+    clients.splice(index,1);
+
+    saveData();
+
+    renderClients();
+
+  }
+
+}
+
+renderClients();
+
+</script>
+
+</body>
+</html>
